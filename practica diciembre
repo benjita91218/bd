@@ -69,9 +69,15 @@ to "bibliotecario";
 
 
 
-Usuario Consulta
-Debe poder solamente consultar una vista que contenga:
-libros, autores, disponibilidad.
 
-
+RegistrarLibroCompleto()
+Recibiendo los datos de un libro y cant de ejemplares:
+1. Verificar si el autor existe.
+○ Si no existe, crearlo.
+2. Verificar si el género existe.
+○ Si no existe, crearlo.
+3. Verificar que el ISBN no esté registrado.
+4. Crear el libro.
+5. Crear automáticamente los ejemplares asociados.
+6. Registrar cada ejemplar con estadoDISPONIBLE
 
