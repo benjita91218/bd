@@ -1,0 +1,77 @@
+Privilegios
+1) Administración de usuarios y permisos
+Usuario Administrador
+Debe tener permisos para:
+- Crear, modificar y eliminar libros
+- Gestionar autores y géneros.
+- Administrar usuarios.
+- Consultar y modificar préstamos.
+- Administrar multas.
+
+
+
+CREATE role "admin";
+
+GRANT INSERT, UPDATE, DELETE ON biblioteca.libros
+TO "adminr";
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON biblioteca.autores
+TO "admin";
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON biblioteca.generos
+TO "admin";
+
+GRANT SELECT, INSERT, UPDATE, DELETE on biblioteca.usuarios
+TO "admin";
+
+GRANT SELECT, UPDATE, DELETE ON biblioteca.prestamos
+TO "admin";
+
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON biblioteca.multas
+TO "admin";
+
+
+
+Usuario Bibliotecario
+Debe poder:
+- Consultar libros.
+- Registrar préstamos.
+- Registrar devoluciones.
+- Consultar usuarios.
+- Registrar reservas.
+No podrá:
+- Eliminar libros.
+- Modificar autores.
+- Eliminar usuarios.
+- Modificar directamente estados de ejemplares.
+
+
+
+
+CREATE role "bibliotecario";
+
+GRANT SELECT ON biblioteca.libros
+TO "bibliotecario";
+
+GRANT INSERT ON biblioteca.prestamos
+to "bibliotecario";
+
+GRANT INSERT ON biblioteca.devoluciones
+to "bibliotecario";
+
+GRANT SELECT ON biblioteca.usuarios
+TO "bibliotecario";
+
+GRANT INSERT ON biblioteca.reservas
+to "bibliotecario";
+
+
+
+
+Usuario Consulta
+Debe poder solamente consultar una vista que contenga:
+libros, autores, disponibilidad.
+
+
+
