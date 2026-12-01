@@ -81,3 +81,84 @@ Recibiendo los datos de un libro y cant de ejemplares:
 5. Crear automáticamente los ejemplares asociados.
 6. Registrar cada ejemplar con estadoDISPONIBLE
 
+
+
+
+DELIMITER //
+
+CREATE FUNCTION autor_existe (L_autorID int)
+RETURNS INT
+BEGIN
+
+DECLARE v_cantidad int;
+
+SELECT COUNT(*) INTO v_cantidad FROM libros WHERE autorID = L_autorID;
+
+IF v_cantidad > 0 THEN 
+RETURN 1;
+ELSE 
+RETURN 0;
+END IF;
+
+END //
+DELIMITER ;
+
+
+
+
+DELIMITER//
+
+CREATE FUNCTION genero_existe(L_generoID int)
+RETURNS int
+BEGIN
+
+DECLARE v_cantidad int;
+
+SELECT COUNT(*) INTO v_cantidad FROM libros WHERE generoID = L_generoID;
+
+IF v_cantidad > 0 THEN
+RETURNS 1;
+ELSE
+RETURNS 0;
+END if;
+
+END //
+
+DELIMITER ;
+
+
+
+delimiter //
+
+CREATE FUNCTION isbn_NOregistrado(L_isbn varchar(20))
+RETURNS int
+BEGIN
+
+DECLARE v_cantidad int;
+
+SELECT COUNT(*) INTO v_cantidad FROM libros WHERE isbn = L_isbn;
+
+IF v_cantidad = 0 THEN 
+RETURN 1;
+ELSE
+RETURN 0;
+end if;
+
+END //
+DELIMITER ;
+
+
+
+DELIMITER //
+
+
+
+
+
+
+
+DELIMITER //
+
+CREATE PROCEDURE registrar_libro()
+
+DELIMITER ;
