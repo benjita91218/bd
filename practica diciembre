@@ -86,13 +86,13 @@ Recibiendo los datos de un libro y cant de ejemplares:
 
 DELIMITER //
 
-CREATE FUNCTION autor_existe (L_autorID int)
+CREATE FUNCTION autor_existe (a_nombre_autor varchar(255))
 RETURNS INT
 BEGIN
 
 DECLARE v_cantidad int;
 
-SELECT COUNT(*) INTO v_cantidad FROM libros WHERE autorID = L_autorID;
+SELECT COUNT(*) INTO v_cantidad FROM autores WHERE nombre = a_nombre_autor;
 
 IF v_cantidad > 0 THEN 
 RETURN 1;
@@ -108,18 +108,18 @@ DELIMITER ;
 
 DELIMITER//
 
-CREATE FUNCTION genero_existe(L_generoID int)
+CREATE FUNCTION genero_existe(g_nombre_genero varchar(255))
 RETURNS int
 BEGIN
 
 DECLARE v_cantidad int;
 
-SELECT COUNT(*) INTO v_cantidad FROM libros WHERE generoID = L_generoID;
+SELECT COUNT(*) INTO v_cantidad FROM generos WHERE nombre = g_nombre_genero;
 
 IF v_cantidad > 0 THEN
-RETURNS 1;
+RETURN 1;
 ELSE
-RETURNS 0;
+RETURN 0;
 END if;
 
 END //
@@ -138,7 +138,7 @@ DECLARE v_cantidad int;
 
 SELECT COUNT(*) INTO v_cantidad FROM libros WHERE isbn = L_isbn;
 
-IF v_cantidad = 0 THEN 
+IF v_cantidad > 0 THEN 
 RETURN 1;
 ELSE
 RETURN 0;
@@ -149,7 +149,6 @@ DELIMITER ;
 
 
 
-DELIMITER //
 
 
 
@@ -159,6 +158,80 @@ DELIMITER //
 
 DELIMITER //
 
-CREATE PROCEDURE registrar_libro()
+CREATE PROCEDURE registrar_libros(in p_titulo varchar(255), in p_nombre_autor varchar(255), in p_nacionalidad varchar(255), IN p_nombre_genero VARCHAR(255), in p_anioPublicacion int, in p_isbn varchar(20), IN p_cantidad_ejemplares INT, in p_precio int, in p_FechaAlta date)
 
+BEGIN
+
+DECLARE v_autor_id int;
+DECLARE v_genero_id int;
+DECLARE v_libro_id int;
+
+DECLARE v_contador INT DEFAULT 0;
+
+IF isbn_NOregistrado(p_isbn) = 0 THEN
+SIGNAL SQLSTATE "45000" SET MESSAGE_TEXT = "el isbn ya esta registrado";
+END IF;
+
+IF autor_existe(p_nombre_autor) = 0 THEN
+INSERT INTO autores(Nombre, Nacionalidad )
+VALUES (p_nombre_autor, p_nacionalidad);
+
+set v_autor_id = last_insert_id();
+ELSE
+SELECT autorID into v_autor_id from autores WHERE nombre = p_nombre_autor;
+
+END IF;
+
+if genero_existe(p_nombre_genero) = 0 THEN
+INSERT INTO generos(Nombre )
+VALUES(p_nombre_genero);
+
+set v_genero_id = last_insert_id();
+ELSE
+SELECT generoID into v_genero_id from generos WHERE nombre = p_nombre_genero;
+
+END IF;
+
+
+INSERT INTO libros(Titulo, AutorID, GeneroID, AnioPublicacion, ISBN)
+VALUES(p_titulo, v_autor_id, v_genero_id, p_anioPublicacion, p_isbn);
+
+set v_libro_id = last_insert_id();
+
+
+
+
+WHILE v_contador < p_cantidad_ejemplares DO
+
+INSERT INTO ejemplares(Precio, LibroID, CodigoEjemplar, FechaAlta, Estado)
+VALUES(p_precio , v_libro_id, CONCAT('LIB-', v_libro_id, '-', v_contador + 1), p_FechaAlta, "disponible";
+
+SET v_contador = v_contador + 1;
+
+END WHILE;
+
+
+
+
+END //
 DELIMITER ;
+
+
+
+
+
+
+
+
+GestionarPrestamo()
+Debe recibir:
+- UsuarioID.
+-EjemplarID.
+El procedimiento debe controlar:
+- Que el usuario exista.
+- Que el ejemplar esté disponible.
+- Que el usuario no tenga más de 3 préstamos activos. -&gt; mediante una funcion.
+- Que el usuario no tenga multas pendientes -&gt; mediante una funcion.
+- Crear el préstamo.
+- Actualizar el estado del ejemplar.
+- Registrar la fecha actual.
