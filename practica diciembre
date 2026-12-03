@@ -235,3 +235,180 @@ El procedimiento debe controlar:
 - Crear el préstamo.
 - Actualizar el estado del ejemplar.
 - Registrar la fecha actual.
+
+
+
+
+CREATE FUNCTION usurio_existe(p_usuarioID int)
+RETURNS INT
+
+BEGIN
+
+DECLARE v_cantidad int;
+
+SELECT count(*) INTO v_cantidad FROM usuarios WHERE usuarioID = p_usuarioID;
+
+IF v_cantidad > 0 THEN
+RETURN 1;
+ELSE
+RETURN 0;
+end IF;
+
+END //
+DELIMITER ;
+
+
+
+DELIMITER //
+
+CREATE FUNCTION ejemplar_disponible(p_ejemplarID int)
+RETURNS INT
+BEGIN
+
+DECLARE v_cantidad int;
+
+SELECT COUNT(*) INTO v_cantidad FROM ejemplares WHERE ejemplarID=p_ejemplarID AND estado = "disponible";
+
+IF v_cantidad > 0 THEN
+RETURN 1;
+ELSE	
+RETURN 0;
+END IF;
+
+END //
+DELIMITER ;
+
+
+
+DELIMITER //
+CREATE FUNCTION prestamos_activos(p_usuarioID int)
+RETURNS int 
+BEGIN
+
+DECLARE v_cantidad int;
+
+SELECT COUNT(*) INTO v_cantidad FROM prestamos WHERE usuarioID = p_usuarioID AND FechaDevolucion is null;
+
+RETURN v_cantidad;
+
+END //
+DELIMITER ;
+
+
+
+
+DELIMITER //
+CREATE FUNCTION multas_pendientes(p_usuarioID int)
+RETURNS int
+BEGIN 
+
+DECLARE v_cantidad int;
+
+SELECT COUNT(*) INTO v_cantidad FROM multas WHERE usuarioID = p_usuarioID AND estado = "pendiente";
+
+IF v_cantidad > 0 THEN
+RETURN 1;
+else
+RETURN 0;
+end if;
+
+end //
+DELIMITER ;
+
+
+
+
+DELIMITER //
+CREATE PROCEDURE gestionar_prestamos(in p_usuarioID int , in p_ejemplarID int)
+BEGIN
+
+
+DECLARE v_prestamoID int;
+DECLARE v_libroID INT;
+
+
+IF usurio_existe(p_usuarioID) = 0 THEN
+SIGNAL SQLSTATE "45000" SET MESSAGE_TEXT = "el usuario no existe";
+END IF;
+
+IF ejemplar_disponible(p_ejemplarID) = 0 THEN
+SIGNAL SQLSTATE "45000" set message_text = "el ejemplar no esta disponible";
+END IF;
+
+IF  prestamos_activos(p_usuarioID) >= 3 THEN
+signal sqlstate "45000" set message_text = "el usuario tiene varios prestamos activos";
+END IF;
+
+IF multas_pendientes(p_usuarioID) = 1 THEN 
+signal sqlstate "450000" set message_text = "el usuario tiene multas pendientes";
+END IF;
+
+
+
+SELECT libroID INTO v_libroID from ejemplares WHERE ejemplarID = p_ejemplarID;
+
+INSERT into prestamos(ejemplarID, LibroID, UsuarioID, FechaPrestamo, FechaDevolucion)
+VALUES (p_ejemplarID, v_libroID, p_usuarioID, curdate(), null);
+
+
+UPDATE Ejemplares SET Estado = 'PRESTADO' WHERE EjemplarID = p_ejemplarID;
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+ProcesarDevolucion()
+Debe recibir:
+- PrestamoID.
+Debe:
+1. Buscar el préstamo.
+2. Registrar la fecha de devolución.
+3. Calcular días de retraso.
+4. Si corresponde:
+○ Crear multa.
+5. Liberar el ejemplar.
+
+
+
+DELIMITER //
+CREATE PROCEDURE devolucion(in p_prestamoID int)
+BEGIN 
+
+DECLARE v_ejemplarID int;
+DECLARE v_fechaPrevista date;
+DECLARE v_diasRetraso int;
+
+DECLARE v_usuarioID int;
+
+SELECT ejemplarID, FechaDevolucion into v_ejemplarID, v_fechaPrevista FROM prestamos WHERE prestamosID = p_prestamoID;
+
+UPDATE prestamos set FechaDevolucionReal = curdate() WHERE prestamosID = p_prestamoID;
+
+IF CURDATE() > v_fecha_prevista THEN
+    SET v_diasRetraso = DATEDIFF(CURDATE(), v_fechaPrevista);
+ELSE
+    SET v_diasRetraso = 0;
+END IF;
+
+
+SELECT UsuarioID INTO v_usuarioID FROM Prestamos WHERE PrestamoID = p_prestamoID;
+
+IF v_diasRetraso > 0 THEN 
+
+INSERT INTO multas(PrestamoID, UsuarioID, FechaGeneracion, DiasRetraso, Monto, Estado)
+VALUES(p_prestamoID, v_usuarioID, CURDATE(), v_diasRetraso, v_diasRetraso * 500, 'PENDIENTE');
+
+END IF;
+
+
+UPDATE Ejemplares SET Estado = 'DISPONIBLE' WHERE EjemplarID = v_ejemplarID;
+
+
+END //
+
+DELIMITER ;
+
