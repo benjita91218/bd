@@ -517,3 +517,88 @@ RETURN v_totalDias;
 
 END //
 DELIMITER ;
+
+
+
+
+
+2) InformeUsoLibros()
+Debe utilizar un cursor para recorrer todos los libros.
+Para cada libro calcular:
+- Cantidad de ejemplares.
+- Cantidad de préstamos realizados.
+- Cantidad de veces reservado.
+- Promedio de días prestado. -&gt; funcion
+Debe indicar:
+- Libros más utilizados.
+- Libros sin movimientos.
+
+
+
+DELIMITER //
+CREATE PROCEDURE InformeUsoLibros()
+BEGIN
+
+DECLARE v_fin boolean DEFAULT false;	
+DECLARE v_libroID INT;
+DECLARE v_titulo VARCHAR(255);
+
+DECLARE v_cantidadEjemplares int;
+DECLARE v_cantidadPrestamosRealizados int;
+DECLARE v_cantidadDeReservas int;
+DECLARE v_promedioDiasPrestados decimal(10,2);
+
+DECLARE v_maxPrestamos INT DEFAULT 0;
+DECLARE v_libroMasUtilizado VARCHAR(255);
+
+
+DECLARE informe cursor FOR
+SELECT libroID, titulo FROM Libros;
+DECLARE CONTINUE HANDLER for not FOUND SET v_fin=true;
+OPEN informe;
+bucle: LOOP
+FETCH informe into v_libroID, v_titulo;
+IF v_fin THEN 
+LEAVE bucle;
+end IF;
+
+SELECT COUNT(*) into v_cantidadEjemplares from ejemplares WHERE libroID = v_libroID;
+SELECT COUNT(*) INTO v_cantidadPrestamosRealizados FROM prestamos WHERE libroID = v_libroID;
+SELECT COUNT(*) INTO v_cantidadDeReservas FROM Reservas WHERE LibroID = v_libroID;
+SELECT promedio_dias_prestados(v_libroID) into v_promedioDiasPrestados;
+
+
+IF v_cantidadPrestamosRealizados > v_maxPrestamos THEN
+    SET v_maxPrestamos = v_cantidadPrestamosRealizados;
+    SET v_libroMasUtilizado = v_titulo;
+END IF;
+
+
+IF v_cantidadPrestamosRealizados = 0 AND v_cantidadDeReservas = 0 THEN
+    SELECT v_titulo AS libroSinMovimientos;
+END IF;
+
+END LOOP;
+CLOSE informe;
+
+
+SELECT v_libroMasUtilizado as libroMasUtilizado, v_maxPrestamos AS cantidadPrestamos;
+
+
+END //
+DELIMITER ;
+
+
+DELIMITER //
+CREATE FUNCTION promedio_dias_prestados(p_libroID INT)
+RETURNS decimal(10,2)
+BEGIN
+
+DECLARE v_promedio decimal(10,2);
+
+SELECT AVG(DATEDIFF(FechaDevolucionReal, FechaPrestamo)) INTO v_promedio FROM Prestamos WHERE LibroID = p_libroID AND FechaDevolucionReal IS NOT NULL;
+
+RETURN v_promedio;
+
+END //
+DELIMITER ;
