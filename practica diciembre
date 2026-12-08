@@ -602,3 +602,76 @@ RETURN v_promedio;
 
 END //
 DELIMITER ;
+
+
+
+
+3) Actualización masiva de estados
+Crear:
+ActualizarEstadosEjemplares()
+Debe utilizar un cursor para recorrer todos los ejemplares
+Si el ejemplar tiene un préstamo activo:
+Estado = PRESTADO
+Si no tiene préstamos:
+Estado = DISPONIBLE
+Si está marcado como perdido:
+Estado = PERDIDO
+Debe devolver:
+- Cantidad de ejemplares revisados.
+- Cantidad modificada.
+
+
+
+DELIMITER //
+CREATE PROCEDURE ActualizarEstadosEjemplares()
+BEGIN
+
+DECLARE v_fin boolean DEFAULT false;
+DECLARE v_ejemplarID int;
+DECLARE v_estado varchar(20);
+
+DECLARE v_cantidadEjemplaresRevisados int DEFAULT 0;
+DECLARE v_cantidadModificada int DEFAULT 0;
+
+DECLARE v_prestamosActivos INT;
+
+DECLARE actualizacionMasiva CURSOR FOR
+SELECT ejemplarID, estado FROM ejemplares;
+DECLARE continue HANDLER for not found set v_fin=true;
+OPEN actualizacionMasiva;
+bucle: LOOP
+FETCH actualizacionMasiva into v_ejemplarID, v_estado;
+IF v_fin THEN
+LEAVE bucle;
+END IF;
+
+IF v_estado = 'PERDIDO' THEN
+
+ELSE
+
+SELECT COUNT(*) INTO v_prestamosActivos FROM Prestamos WHERE ejemplarID = v_ejemplarID AND FechaDevolucionReal IS NULL;
+end if;
+
+IF v_prestamosActivos > 0 THEN
+UPDATE Ejemplares SET Estado = "PRESTADO" WHERE ejemplarID = v_ejemplarID;
+ELSE
+UPDATE ejemplares set estado = "disponible" WHERE ejemplarID = v_ejemplarID;
+END IF;
+
+
+SET v_cantidadEjemplaresRevisados = v_cantidadEjemplaresRevisados + 1;
+
+IF v_estado <> 'PRESTADO' THEN
+UPDATE Ejemplares SET Estado = 'PRESTADO' WHERE EjemplarID = v_ejemplarID;
+
+SET v_cantidadModificada = v_cantidadModificada + 1;
+
+END IF;
+
+END LOOP;
+CLOSE actualizacionMasiva;
+
+SELECT v_cantidadEjemplaresRevisados AS ejemplaresRevisados, v_cantidadModificada AS ejemplaresModificados;
+
+END//
+DELIMITER ;
