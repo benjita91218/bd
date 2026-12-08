@@ -412,3 +412,108 @@ END //
 
 DELIMITER ;
 
+
+
+
+
+
+Cursores
+1) Informe de actividad de usuarios
+Crear un procedimiento:
+InformeActividadUsuarios()
+Debe recibir:
+● FechaInicio.
+● FechaFin.
+Debe utilizar un cursor para recorrer todos los usuarios que realizaron préstamos durante
+ese período.
+Para cada usuario se debe:
+● Mostrar Nombre.
+● Mostrar Cantidad de préstamos.
+● Mostrar Cantidad de devoluciones.
+● Mostrar Cantidad de préstamos activos.
+● Mostrar Total de días con libros prestados -&gt; funcion.
+● Mostrar Cantidad de multas.
+● Mostrar Dinero total adeudado.
+Al finalizar debe mostrar:
+TOTAL USUARIOS PROCESADOS
+TOTAL PRESTAMOS
+TOTAL MULTAS GENERADAS
+MONTO TOTAL ADEUDADO
+
+
+
+
+
+DELIMITER //
+CREATE PROCEDURE InformeActividadUsuarios(in p_FechaInicio date, in p_FechaFin date)
+BEGIN
+
+DECLARE v_fin BOOLEAN DEFAULT FALSE;
+DECLARE v_usuarioID int;
+DECLARE v_nombre varchar(100);
+DECLARE v_cantidadPrestamos int;
+DECLARE v_cantidadDevoluciones int;
+DECLARE v_cantidadPrestamos_activos int;
+DECLARE v_totalDiasPrestados INT;
+DECLARE v_cantidadMultas int;
+DECLARE v_dineroTotal decimal(10,2);
+
+DECLARE v_totalUsuarios int DEFAULT 0;
+DECLARE v_totalPrestamos int DEFAULT 0;
+DECLARE v_totalMultas int DEFAULT 0;
+DECLARE v_montoTotal decimal(10,2) DEFAULT 0;
+
+DECLARE informe CURSOR FOR
+SELECT DISTINCT u.usuarioID, u.nombre FROM Usuarios u JOIN Prestamos p ON u.usuarioID = p.usuarioID WHERE p.FechaPrestamo BETWEEN p_FechaInicio AND p_FechaFin;
+DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = TRUE;
+OPEN informe;
+bucle: LOOP
+FETCH informe INTO v_usuarioID, v_nombre;
+IF v_fin then leave bucle;
+END IF;
+
+SELECT COUNT(*) into v_cantidadPrestamos from prestamos where usuarioID = v_usuarioID and FechaPrestamo BETWEEN p_FechaInicio and p_FechaFin;
+
+SELECT COUNT(*) into v_cantidadDevoluciones from prestamos where usuarioID = v_usuarioID and FechaDevolucionReal is not null and FechaPrestamo BETWEEN p_FechaInicio and p_FechaFin;
+
+SELECT COUNT(*) into v_cantidadPrestamos_activos from prestamos where usuarioID = v_usuarioID and FechaDevolucionReal is null and FechaPrestamo BETWEEN p_FechaInicio and p_FechaFin;
+
+SELECT COUNT(*) into v_cantidadMultas FROM multas WHERE usuarioID = v_usuarioID AND FechaGeneracion BETWEEN p_FechaInicio and p_FechaFin;
+
+SELECT SUM(Monto) INTO v_dineroTotal FROM Multas WHERE UsuarioID = v_usuarioID AND Estado = 'PENDIENTE';
+
+SELECT dias_libros_prestados(v_usuarioID, p_FechaInicio, p_FechaFin) INTO v_totalDiasPrestados;
+
+
+
+SET v_totalUsuarios = v_totalUsuarios + 1;
+set v_totalPrestamos = v_totalPrestamos + v_cantidadPrestamos;
+SET v_totalMultas=v_totalMultas + v_cantidadMultas;
+SET v_montoTotal=v_montoTotal + v_dineroTotal;
+
+SELECT v_nombre as nombre, v_cantidadPrestamos as cantidadPrestamos, v_cantidadDevoluciones as cantidadDevoluciones, v_cantidadPrestamos_activos as prestamosActivos, v_totalDiasPrestados as totalDiasPrestados, v_cantidadMultas as cantidadMultas, v_dineroTotal as dineroTotal;
+
+END LOOP;
+CLOSE informe;
+
+SELECT
+    v_totalUsuarios AS totalUsuariosProcesados,
+    v_totalPrestamos AS totalPrestamos,
+    v_totalMultas AS totalMultasGeneradas,
+    v_montoTotal AS montoTotalAdeudado;
+
+END //
+delimiter ;
+
+DELIMITER //
+CREATE FUNCTION dias_libros_prestados(p_usuarioID int, p_FechaInicio date, p_FechaFin date)
+RETURNS int
+BEGIN
+DECLARE v_totalDias INT DEFAULT 0;
+
+SELECT SUM(DATEDIFF(FechaDevolucionReal, FechaPrestamo)) INTO v_totalDias FROM Prestamos WHERE UsuarioID = p_usuarioID AND FechaPrestamo BETWEEN p_FechaInicio AND p_FechaFin AND FechaDevolucionReal IS NOT NULL;
+
+RETURN v_totalDias;
+
+END //
+DELIMITER ;
