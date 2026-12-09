@@ -1,0 +1,250 @@
+CREATE role bibliotecario;
+
+GRANT SELECT ON biblioteca.libros
+TO "bibliotecario";
+
+GRANT SELECT ON biblioteca.ejemplares
+TO "bibliotecario";
+
+GRANT INSERT on biblioteca.prestamos
+TO "bibliotecario";
+
+GRANT INSERT on biblioteca.ProcesarDevolucion
+TO "bibliotecario";
+
+GRANT SELECT on biblioteca.usuarios
+TO "bibliotecario";
+
+GRANT INSERT ON biblioteca.reservas
+TO "bibliotecario";
+
+GRANT SELECT ON biblioteca.multas
+TO "bibliotecario";
+
+GRANT SELECT, INSERT, UPDATE, DELETE on biblioteca.ProcesarDevolucion
+TO "bibliotecario";
+
+
+
+
+
+
+DELIMITER //
+CREATE FUNCTION BuscarPrestamo(p_prestamoID int)
+RETURNS int
+BEGIN
+
+DECLARE v_cantidadPrestamos int;
+
+SELECT COUNT(*) INTO v_cantidadPrestamos from prestamos WHERE prestamoID = p_prestamoID and FechaDevolucion is null;
+
+IF v_cantidadPrestamos > 0 THEN
+RETURN 1;
+ELSE 
+RETURN 0;
+END IF;
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+
+
+DELIMITER //
+CREATE FUNCTION DiasDeRetraso(p_PrestamoID int, p_FechaPrestamo date, p_FechaVencimiento date, p_FechaDevolucion date)
+RETURNS int
+BEGIN
+
+DECLARE v_cantidadDias int;
+
+SELECT SUM(datediff(curdate,FechaVencimiento)) INTO v_cantidadDias FROM prestamos WHERE prestamoID = p_prestamoID;
+RETURN v_cantidadDias;
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+DELIMITER //
+CREATE PROCEDURE ProcesarDevolucion(in p_PrestamoID int);
+BEGIN
+
+DECLARE v_cantidadDias int;
+DECLARE v_totalPagar decimal(10,2);
+
+
+IF BuscarPrestamo = 0 THEN
+SQLSTATE SIGNAL MESSAGE_TEXT "el prestamo no existe";
+else
+SQLSTATE SIGNAL MESSAGE_TEXT "el prestamo existe y no se a devuelto";
+END IF;
+
+IF FechaDevolucion is null THEN
+SET FechaDevolucion = curdate()
+
+END if;
+
+
+if DiasDeRetraso > 0 THEN 
+
+INSERT into multas( p_PrestamoID INT , UsuarioID INT , FechaGeneracion DATE , DiasRetraso INT , Monto DECIMAL(10,2), Estado ENUM(‘PENDIENTE’,‘PAGADA’) DEFAULT ‘PENDIENTE’)
+VALUES(p_PrestamoID, usuarioID, FechaGeneracion, v_cantidadDias, monto = SUM(cantidadDias*500) INTO v_totalPagar, estado = "disponible");
+END IF;
+
+UPDATE reservas set estado = "cancelado" ;
+
+
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+
+DELIMITER //
+CREATE FUNCTION totalDias(p_prestamoID int, p_FechaPrestamo date, p_FechaVencimiento date, p_FechaDevolucion date)
+RETURNS int;
+BEGIN
+DECLARE v_diasTotales int;
+
+SELECT SUM(dateiff(FechaDevolucion, FechaPrestamo)) INTO v_diasTotales FROM prestamos WHERE prestamoID = p_prestamoID;
+RETURN v_diasTotales;
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+DELIMITER //
+CREATE PROCEDURE InformeActividadUsuarios(in p_FechaInicio date, in p_FechaFin date)
+BEGIN
+
+DECLARE v_fin boolean DEFAULT false;
+
+DECLARE v_usuarioID int;
+DECLARE v_nombre varchar(255);
+DECLARE v_cantPrestamosRealizados int;
+DECLARE v_cantPrestamosDevueltos int;
+DECLARE v_cantPrestamosActivos int;
+DECLARE v_totalDiasPrestados int;
+DECLARE v_cantMultasPendiente int;
+DECLARE v_dineroTotal decimal(10,2);
+
+DECLARE v_totalUsuarios int;
+DECLARE v_totalPrestamos int;
+DECLARE v_totalMultas int;
+DECLARE v_montoTotal decimal(10,2);
+
+DECLARE informe CURSOR FOR
+SELECT DISTINCT u.usuarios, u.nombre FROM usuario u JOIN prestamos p on u.usuarioID = p.usuarioID WHERE FechaPrestamo BETWEEN FechaInicio AND FechaFin;
+continue HANDLER FOR NOT found SET v_fin=true;
+FETCH INTO v_usuarioID, v_nombre;
+bucle: LOOP
+OPEN informe;
+
+SELECT COUNT(*) INTO v_nombre FROM usuarios WHERE usuarioID = v_usuarioID AND FechaPrestamo BETWEEN FechaInicio AND FechaFin;
+
+SELECT COUNT(*) into v_cantPrestamosRealizados FROM prestamos WHERE usuarioID = v_usuarioID AND FechaPrestamo BETWEEN FechaInicio AND FechaFin;
+
+SELECT COUNT(*) INTO v_cantPrestamosDevueltos FROM prestamos WHERE usuarioID = v_usuarioID AND FechaPrestamo BETWEEN FechaInicio AND FechaFin and FechaDevolucion is not null;
+
+SELECT COUNT(*) INTO v_cantPrestamosActivos FROM prestamos WHERE usuarioID = v_usuarioID AND FechaPrestamo BETWEEN FechaInicio AND FechaFin and FechaDevolucion is null;
+
+SELECT COUNT(*) INTO v_cantMultasPendiente FROM multas WHERE usuarioID = v_usuarioID and FechaPrestamo BETWEEN FechaInicio AND FechaFin AND estado = "pendiente";
+
+
+if v_cantMultasPendiente > 0 THEN 
+
+INSERT into multas( Monto DECIMAL(10,2),)
+VALUES(v_cantMultasPendiente, monto = SUM(v_cantMultasPendiente*500) INTO v_dineroTotal);
+END IF;
+
+
+
+SELECT v_totalUsuarios as totalUsuarios sum(v_nombre), v_totalPrestamos sum(v_cantPrestamosRealizados, v_cantPrestamosDevueltos, v_cantPrestamosActivos) as totalPrestamos, v_totalMultas sum(v_cantMultasPendiente) as totalMultas, v_montoTotal sum(v_dineroTotal) as montoTotal;
+
+
+END bucle;
+CLOSE informe;
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+
+DELIMITER //
+CREATE TRIGGER(ejemplarID int)
+AFTER EACH FOR ROW
+BEGIN
+
+DECLARE v_cantidadEjemplar int;
+DECLARE v_cantPrestamosAsociados int;
+DECLARE v_cantReservasRegistradas int;
+
+SELECT COUNT(*) INTO v_cantidadEjemplar FROM ejemplares WHERE ejemplarID = old.jemplarID;
+
+IF v_cantidadEjemplar > 0 THEN
+RETURN 1;
+ELSE
+RETURN 0;
+END IF;
+
+
+SELECT COUNT(*) INTO v_cantPrestamosAsociados FROM prestamos WHERE ejemplarID = old.ejemplarID and estado != "disponible";
+
+IF v_cantPrestamosAsociados > 0 THEN
+RETURN 1;
+ELSE
+RETURN 0;
+END IF;
+
+SELECT COUNT(*) INTO v_cantReservasRegistradas FROM reservas WHERE ejemplarID = old.ejemplarID and estado = "reservado";
+
+IF v_cantReservasRegistradas > 0 THEN
+RETURN 1;
+ELSE
+RETURN 0;
+END IF;
+
+
+IF v_cantidadEjemplar = 0 THEN
+SQLSTATE SIGNAL MESSAGE_TEXT "operacion cancelada";
+END IF;
+
+
+IF v_cantPrestamosAsociados = 0 THEN
+SQLSTATE SIGNAL MESSAGE_TEXT "operacion cancelada";
+END IF;
+
+
+IF v_cantReservasRegistradas = 0 THEN
+SQLSTATE SIGNAL MESSAGE_TEXT "operacion cancelada";
+END IF;
+
+
+END //
+DELIMITER ;
+
+
+
+
+
+
+
