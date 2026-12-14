@@ -1,0 +1,227 @@
+db.peliculas.find({
+year: {$eq: 1914}
+})
+
+
+db.peliculas.find({
+runtime: {$eq: 199}
+})
+
+db.peliculas.find({
+languages: {$eq: "ingles"}
+})
+
+db.peliculas.find({
+countries: {$eq: "USA"}
+})
+
+db.peliculas.find({
+runtime: {$gt: 128}
+})
+
+db.peliculas.find({
+year: {$gt: 2000}
+})
+
+db.peliculas.find({
+rating: {$gte: 4}
+})
+
+db.peliculas.find({
+year: {$gt: 2010},
+{title: 1, year: 1}
+})
+
+db.peliculas.find({
+runtime: {$lt: 90}
+})
+
+db.peliculas.find({
+color: {$eq: "black and white"}
+})
+
+db.peliculas.find({
+rating: {$lte: 3}
+})
+
+db.peliculas.find({
+runtime: {$lt: 120},
+genero: {$eq: "comedia"}
+})
+
+db.peliculas.find({
+%or: [
+{ genero: "accion" },
+{ genero: "drama" }
+]
+})
+
+db.peliculas.find({
+year: {$in:[2000, 2001, 2002,2003, 2004, 2005, 2006, 2007, 2008, 2009, 20010]}
+})
+
+db.peliculas.find({
+countries: {$in: ["USA", "Reino unido"]}
+})
+
+db.peliculas.find({
+languages: {$nin: ["English"]}
+})
+
+db.peliculas.find({
+countries: {$nin: ["USA"]}
+})
+
+db.peliculas.find({
+director: {$nin: ["Louis J. Gasnier", "Donald MacKenzie"]}
+})
+
+db.peliculas.find({
+actor: {$eq: "Pearl White"}
+})
+
+db.peliculas.find({
+director: {$eq: ["Louis J. Gasnier"]}
+})
+
+db.peliculas.find({
+title: {$regex: "love"}
+})
+
+db.peliculas.find({
+title: {$regex: "^the"}
+})
+
+db.peliculas.find({
+description: {$regex: "money"}
+})
+
+db.peliculas.find({
+title: {$regex: "man$"},
+{title: 1, genero: 1, year: 1, director: 1}
+})
+
+db.peliculass.find({
+director: {$regex: "^louis"}
+})
+
+db.peliculas.find({
+director: {$eq: "javier el alfarero"},
+{title: 1, year: 1}
+})
+
+db.peliculas.find({
+year: {$gt: 2000},
+runtime: {$gt:  120}
+})
+
+db.peliculas.find({
+year: {$lt: 1950},
+genero: {$eq: "accion"}
+})
+
+db.peliculas.find({
+rating: {$gt: 7},
+runtime: {$lt: 120}
+})
+
+db.peliculas.find({
+countries: {$eq: "USA"},
+languages: {$eq: "english"}
+})
+
+db.peliculas.find({
+$or: [
+genero: {$eq: "accion"},
+genero: {$eq: "comedia"}
+]
+{title: 1, genero: 1}
+})
+
+db.peliculas.find({
+$or: [
+runtime: {$gt: 180}
+rating: {$gt: 8}
+]
+{title: 1, rating: 1}
+})
+
+db.peliculas.find().sort({
+year: 1
+})
+
+db.peliculas.find().sort({
+year: -1
+})
+
+db.peliculas.find().sort({
+runtime: -1
+})
+
+db.peliculas.find().sort({
+rating: 1
+})
+
+db.peliculas.find().sort({
+title: 1
+})
+
+db.peliculas.find().sort({
+rating: -1
+}).limit(5)
+
+db.peliculas.find().sort({
+year: -1
+}).limit(10)
+
+db.peliculas.find().sort({
+runtime: -1
+}).limit(5)
+
+db.peliculas.find().sort({
+year: 1
+}).limit(3)
+
+db.peliculas.find().sort({
+year: -1,
+genero: {$eq: "accion"}
+}).limit(10)
+
+db.peliculas.find({
+title: {$regex: "the",
+$options: "i"},
+year: {$gt: 2000}
+})
+
+db.peliculas.find().sort({
+rating: -1,
+runtime: {$lt: 120}
+}).limit(5)
+
+db.peliculas.find({
+$or[
+{director: {$eq: "Louis J. Gasnier"}},
+{director: {$eq: "Donald MacKenzie"}}
+]
+
+{titulo: 1, year: 1, director: 1},
+year: 1
+})
+
+
+db.peliculas.find({
+    year: {$gt: 1990},
+    $or: [
+        {genre: "Action"},
+        {genre: "Drama"}
+    ],
+    runtime: {$gt: 100},
+    "imdb.rating": {$gt: 7}
+}, {
+    title: 1,
+    year: 1,
+    runtime: 1,
+    "imdb.rating": 1
+}).sort({
+    "imdb.rating": -1
+}).limit(10)
