@@ -1,0 +1,98 @@
+Mostrar las 10 películas de mayor duración que hayan sido estrenadas después del año 2000
+- Mostrar solamente título, año y duración.- Ordenar de mayor a menor duración.
+
+
+db.peliculas.find({
+year: {$gt: 2010},
+{title: 1, year: 1, runtime: 1}
+}).sort({
+runtime: -1
+}).limit(10)
+
+
+Mostrar las 5 películas más antiguas que pertenezcan al género "Drama" o "Crimen"
+- Mostrar título, año y géneros.- Ordenar por año de manera ascendente.
+
+
+db.peliculas.find({
+$or[
+{genero: {$eq: "drama"}},
+{genero: {$eq: "crimen"}}
+]
+{title: 1, year: 1, generos: 1}
+}).sort({
+year: 1
+}).limit(5)
+
+
+Buscar las películas cuyo título:
+- Contenga la palabra "the", sin importar mayúsculas o minúsculas.- Hayan sido estrenadas entre 1990 y 2010. - Tengan una duración superior a 90 minutos.
+Mostrar título, año y duración. Ordenar alfabéticamente por título.
+
+
+db.peliculas.find({
+title: {$regex: "the"},
+{option: "i"},
+
+year: {$in: ["1990", "1991", "1992", "1993", "1994", "1995", "1996", "1997", "1998", "1999", "2000", "2001","2002","2003", "2004", "2005","2006", "2007", "2008","2009", "2010"]},
+
+runtime: {$gt: 90},
+
+{title: 1, year: 1, runtime: 1}
+}).sort({
+title: 1
+})
+
+
+Buscar las películas dirigidas por alguno de los siguientes directores:
+- "George Loane Tucker"
+Además:
+- Mostrar solamente título, año y directores.- Ordenar por año de estreno, del más antiguo al más nuevo.
+
+
+db.peliculas.find({
+director: {$regex: "George Loane Tucker"}
+{title: 1, year: 1, director: 1}
+}).sort({
+year: 1
+})
+
+
+Buscar las películas que cumplan todas estas condiciones
+- Hayan sido estrenadas después de 1980.-Tengan una duración de entre 100 y 150 minutos.- Su puntuación IMDb sea superior a 7.
+Además, deben cumplir al menos una de estas condiciones:
+- Pertenecer al género "Action", "Adventure" o"Sci-Fi".
+Mostrar título, año, duración, géneros e IMDb. Ordenar por puntuación descendente y limitar a 15 resultados.
+
+
+db.peliculas.find({
+year: {$gt: 1980},
+runtime: {$gte: 100},
+runtime: {$lte: 150},
+rating: {$gt: 7}
+$or[
+{genero: {$eq: "action"}},
+{genero: {$eq: "adventure"}},
+{genero: {$eq: "sci-fi"}}
+]
+{title: 1, year: 1, runtime: 1, genero: 1, rating: 1}
+}).sort({
+rating: -1
+}).limit(15)
+
+
+Buscar las películas que cumplan las siguientes condiciones:
+- Hayan sido producidas en "USA".- Su idioma incluya "English".- Hayan sido estrenadas después del año 2000.- Tengan una puntuación IMDb superior a 6.
+Mostrar título, año, países, idiomas e IMDb. Ordenar por año descendente.
+
+
+db.peliculas.find({
+countries: {$eq: "USA"},
+lenguage: {$eq: "english"},
+year: {$gt: 2000},
+rating: {$gt: 6}
+{title: 1, year: 1, countries: 1, language: 1, rating: 1}
+}).sort({
+year: -1
+})
+
